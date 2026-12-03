@@ -1,0 +1,300 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Store Management | Film Rental System</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #101d35;
+            color: white;
+            padding: 22px 5%;
+        }
+
+        header h1 {
+            font-size: 25px;
+            margin-bottom: 6px;
+        }
+
+        header p {
+            color: #bdc9dc;
+            font-size: 14px;
+        }
+
+        .container {
+            max-width: 1250px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .top-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .top-section h2 {
+            font-size: 25px;
+            margin-bottom: 7px;
+        }
+
+        .top-section p {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            border: none;
+            padding: 11px 17px;
+            border-radius: 7px;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .add-btn {
+            background: #16a34a;
+        }
+
+        .update-btn {
+            background: #2563eb;
+        }
+
+        .inventory-btn {
+            background: #7c3aed;
+        }
+
+        .action-btn:hover {
+            opacity: 0.85;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            background: #1d4ed8;
+            color: white;
+            padding: 11px 18px;
+            border-radius: 7px;
+            font-size: 14px;
+        }
+
+        .back-btn:hover {
+            background: #1e40af;
+        }
+
+        .summary {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            border-left: 5px solid #2563eb;
+        }
+
+        .summary span {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .summary h3 {
+            font-size: 28px;
+            margin-top: 8px;
+            color: #1d4ed8;
+        }
+
+        .table-card {
+            background: white;
+            border-radius: 10px;
+            padding: 22px;
+            overflow-x: auto;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        .table-card h3 {
+            margin-bottom: 20px;
+            font-size: 19px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+        }
+
+        th {
+            background: #eaf0f8;
+            color: #334155;
+            text-align: left;
+            padding: 15px;
+            font-size: 13px;
+        }
+
+        td {
+            padding: 16px 15px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+        }
+
+        tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .manager {
+            font-weight: bold;
+            color: #1e40af;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px;
+            color: #64748b;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        @media (max-width: 768px) {
+            .top-section {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .action-buttons {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Film Rental System</h1>
+    <p>Database Management Workspace</p>
+</header>
+
+<div class="container">
+
+    <div class="top-section">
+
+        <div>
+            <h2>Store Management</h2>
+            <p>View and manage store information</p>
+        </div>
+
+        <div class="action-buttons">
+
+            <button type="button" class="action-btn add-btn">
+                + Add Store
+            </button>
+
+            <button type="button" class="action-btn update-btn">
+                Update Store
+            </button>
+
+            <button type="button" class="action-btn inventory-btn">
+                View Inventory
+            </button>
+
+        </div>
+
+        <a th:href="@{/}" class="back-btn">
+            ← Back to Home
+        </a>
+
+    </div>
+
+    <div class="summary">
+        <span>Total Stores</span>
+        <h3 th:text="${#lists.size(stores)}">0</h3>
+    </div>
+
+    <div class="table-card">
+
+        <h3>Store Information</h3>
+
+        <table>
+
+            <thead>
+            <tr>
+                <th>Manager Name</th>
+                <th>Address</th>
+                <th>City</th>
+                <th>District</th>
+                <th>Phone Number</th>
+            </tr>
+            </thead>
+
+            <tbody>
+
+            <tr th:each="store : ${stores}">
+
+                <td class="manager"
+                    th:text="${store.manager.fullName}">
+                    Manager Name
+                </td>
+
+                <td th:text="${store.address.addressLine}">
+                    Address
+                </td>
+
+                <td th:text="${store.address.city.cityName}">
+                    City
+                </td>
+
+                <td th:text="${store.address.district}">
+                    District
+                </td>
+
+                <td th:text="${store.address.phone}">
+                    Phone
+                </td>
+
+            </tr>
+
+            <tr th:if="${#lists.isEmpty(stores)}">
+                <td colspan="5" class="empty">
+                    No store records found.
+                </td>
+            </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<footer>
+    Film Rental System | Store Management Workspace | 2026
+</footer>
+
+</body>
+</html>

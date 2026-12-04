@@ -1,4 +1,4 @@
 package com.filmrental.controller;
 
-public class FilmController {
+public class StoreController {
 }

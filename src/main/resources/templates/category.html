@@ -1,0 +1,541 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ganesh | Category Workspace</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f5f9;
+      color: #263449;
+    }
+
+    .topbar {
+      background: #172640;
+      color: white;
+      padding: 20px 5%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .topbar strong { letter-spacing: 1px; }
+    .topbar a { color: white; text-decoration: none; }
+
+    .page { padding: 30px 5%; }
+
+    .profile {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+
+    .avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: #172640;
+      color: white;
+      display: grid;
+      place-items: center;
+      font-weight: bold;
+      font-size: 20px;
+    }
+
+    .profile h1 { font-size: 26px; }
+    .profile p { color: #68768a; margin-top: 5px; }
+
+    .tag {
+      display: inline-block;
+      background: #e4eaf3;
+      color: #172640;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: bold;
+      margin-top: 7px;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel {
+      background: white;
+      border: 1px solid #e1e6ed;
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: 0 3px 12px rgba(20, 35, 60, 0.04);
+    }
+
+    .panel-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .panel-heading h2 { font-size: 19px; }
+    .muted { color: #778397; font-size: 13px; margin-top: 5px; }
+
+    button, .button {
+      border: 0;
+      border-radius: 6px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 13px;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .primary { background: #172640; color: white; }
+    .secondary { background: #e9edf3; color: #263449; }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    input[type="text"], select {
+      border: 1px solid #d6dce5;
+      border-radius: 6px;
+      padding: 10px;
+      width: 100%;
+      min-width: 0;
+      background: white;
+    }
+
+    .toolbar input { flex: 1; }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 13px 10px;
+      text-align: left;
+      border-bottom: 1px solid #edf0f4;
+    }
+
+    th {
+      background: #f7f8fb;
+      color: #637087;
+      font-size: 12px;
+    }
+
+    tbody tr:hover { background: #f5f7fb; }
+    tbody tr.selected { background: #eaf0f9; }
+
+    .category-link {
+      color: #172640;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    .state {
+      color: #52647a;
+      background: #edf1f5;
+      padding: 5px 8px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: bold;
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+      color: #778397;
+      font-size: 12px;
+    }
+
+    .details-empty {
+      text-align: center;
+      padding: 55px 15px;
+      color: #778397;
+    }
+
+    .details-empty .symbol { font-size: 38px; margin-bottom: 12px; }
+
+    .details-title {
+      font-size: 23px;
+      margin-bottom: 5px;
+    }
+
+    .details-actions {
+      display: flex;
+      gap: 9px;
+      margin: 18px 0;
+      flex-wrap: wrap;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .info-box {
+      background: #f6f8fb;
+      padding: 15px;
+      border-radius: 8px;
+    }
+
+    .info-box span {
+      display: block;
+      color: #778397;
+      font-size: 12px;
+      margin-bottom: 7px;
+    }
+
+    .info-box strong { font-size: 17px; }
+
+    .films-heading { margin: 22px 0 12px; font-size: 16px; }
+
+    .message {
+      padding: 12px 15px;
+      border-radius: 7px;
+      margin-bottom: 16px;
+      background: #e8f5ed;
+      color: #24633b;
+    }
+
+    .error { background: #fcebea; color: #a12e2e; }
+
+    .form-panel { margin-bottom: 18px; }
+    .form-panel[hidden] { display: none; }
+    .form-panel h3 { margin-bottom: 14px; }
+    .form-panel label { display: block; margin-bottom: 7px; font-size: 13px; }
+    .form-panel input { margin-bottom: 13px; }
+
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 550px) {
+      .page { padding: 20px 4%; }
+      .panel { padding: 15px; }
+      .panel-heading { align-items: flex-start; flex-direction: column; }
+      .toolbar { flex-direction: column; }
+      .footer { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <strong>FILM RENTAL SYSTEM</strong>
+  <a th:href="@{/}">← Home</a>
+</header>
+
+<main class="page">
+
+  <div th:if="${successMessage}" class="message"
+       th:text="${successMessage}"></div>
+  <div th:if="${errorMessage}" class="message error"
+       th:text="${errorMessage}"></div>
+
+  <section class="profile">
+    <div class="avatar">GA</div>
+    <div>
+      <h1>Ganesh</h1>
+      <span class="tag">CATEGORY</span>
+      <p>Film categories and the films grouped under each</p>
+    </div>
+  </section>
+
+  <div class="workspace">
+
+    <!-- LEFT: CATEGORY MASTER TABLE -->
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Category Records</h2>
+          <p class="muted">Manage available film categories</p>
+        </div>
+        <button class="primary" type="button"
+                id="showAddForm">+ Add New Record</button>
+      </div>
+
+      <div id="addForm" class="form-panel" hidden>
+        <h3>Add New Category</h3>
+        <form th:action="@{/categories/add}" method="post">
+          <label for="newName">Category Name</label>
+          <input id="newName" name="name" type="text"
+                 maxlength="25" required>
+          <button class="primary" type="submit">Save Record</button>
+          <button class="secondary" type="button"
+                  id="cancelAdd">Cancel</button>
+        </form>
+      </div>
+
+      <div id="editForm" class="form-panel" hidden>
+        <h3>Edit Category</h3>
+        <form th:action="@{/categories/edit}" method="post">
+          <input type="hidden" id="editId" name="categoryId">
+          <label for="editName">Category Name</label>
+          <input id="editName" name="name" type="text"
+                 maxlength="25" required>
+          <button class="primary" type="submit">Save Changes</button>
+          <button class="secondary" type="button"
+                  id="cancelEdit">Cancel</button>
+        </form>
+      </div>
+
+      <div class="toolbar">
+        <input id="search" type="text" placeholder="Search categories...">
+        <select id="pageSize" aria-label="Rows per page">
+          <option value="5">5 rows</option>
+          <option value="10" selected>10 rows</option>
+          <option value="20">20 rows</option>
+          <option value="50">50 rows</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+          <tr>
+            <th>Select</th>
+            <th>Category</th>
+            <th>Film Count</th>
+            <th>State</th>
+          </tr>
+          </thead>
+          <tbody id="categoryRows">
+          <tr th:each="category : ${categories}"
+              th:attr="data-id=${category.categoryId},
+                                 data-name=${category.name},
+                                 data-count=${#lists.size(category.filmCategories)}"
+              th:classappend="${selectedCategoryId != null and selectedCategoryId == category.categoryId} ? 'selected' : ''">
+            <td>
+              <input type="radio" name="selectedCategory"
+                     th:checked="${selectedCategoryId != null and selectedCategoryId == category.categoryId}"
+                     th:attr="aria-label=${'Select ' + category.name}"
+                     th:value="${category.categoryId}">
+            </td>
+            <td>
+              <a class="category-link"
+                 th:href="@{/categories/{id}(id=${category.categoryId})}"
+                 th:text="${category.name}">Category</a>
+            </td>
+            <td th:text="${#lists.size(category.filmCategories)}">0</td>
+            <td><span class="state">Existing</span></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="footer">
+                <span id="countText"
+                      th:text="'Showing ' + ${#lists.size(categories)} + ' categories'">
+                    Showing categories
+                </span>
+        <div>
+          <button class="secondary" id="previous" type="button">Previous</button>
+          <span id="pageText">Page 1</span>
+          <button class="secondary" id="next" type="button">Next</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: SELECTED CATEGORY DETAILS -->
+    <section class="panel">
+      <div th:if="${selectedCategoryId == null}" class="details-empty">
+        <div class="symbol">▦</div>
+        <h2>Record Details</h2>
+        <p class="muted">Select a category from the table to view its details and related films.</p>
+      </div>
+
+      <div th:if="${selectedCategoryId != null and relatedFilms != null}">
+        <div th:with="selected=${categories.?[categoryId == __${selectedCategoryId}__][0]}">
+          <h2 class="details-title" th:text="${selected.name}">Category</h2>
+          <p class="muted">Category record details</p>
+
+          <div class="details-actions">
+            <a class="button primary"
+               href="#films">Show Records</a>
+            <button class="secondary" type="button"
+                    id="detailEdit"
+                    th:attr="data-id=${selected.categoryId},
+                                         data-name=${selected.name}">
+              Edit
+            </button>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-box">
+              <span>Category ID</span>
+              <strong th:text="${selected.categoryId}">0</strong>
+            </div>
+            <div class="info-box">
+              <span>Film Count</span>
+              <strong th:text="${#lists.size(relatedFilms)}">0</strong>
+            </div>
+            <div class="info-box">
+              <span>State</span>
+              <strong>Existing</strong>
+            </div>
+          </div>
+
+          <h3 class="films-heading" id="films">Films in this category</h3>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+              <tr>
+                <th>Film</th>
+                <th>Year</th>
+                <th>Rating</th>
+                <th>Rental Rate</th>
+              </tr>
+              </thead>
+              <tbody>
+              <tr th:each="filmCategory : ${relatedFilms}">
+                <td th:text="${filmCategory.film.title}">Film</td>
+                <td th:text="${filmCategory.film.releaseYear}">Year</td>
+                <td th:text="${filmCategory.film.rating}">Rating</td>
+                <td th:text="${filmCategory.film.rentalRate}">Rate</td>
+              </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const addForm = document.getElementById("addForm");
+    const editForm = document.getElementById("editForm");
+
+    document.getElementById("showAddForm").addEventListener("click", function () {
+      addForm.hidden = !addForm.hidden;
+      editForm.hidden = true;
+    });
+
+    document.getElementById("cancelAdd").addEventListener("click", function () {
+      addForm.hidden = true;
+    });
+
+    function openEdit(id, name) {
+      document.getElementById("editId").value = id;
+      document.getElementById("editName").value = name;
+      editForm.hidden = false;
+      addForm.hidden = true;
+      editForm.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    document.getElementById("cancelEdit").addEventListener("click", function () {
+      editForm.hidden = true;
+    });
+
+    document.querySelectorAll(".category-link").forEach(function (link) {
+      link.addEventListener("click", function () {
+        // Normal navigation loads the selected category details.
+      });
+    });
+
+    document.querySelectorAll('input[name="selectedCategory"]').forEach(function (radio) {
+      radio.addEventListener("change", function () {
+        window.location.href = "/categories/" + this.value;
+      });
+    });
+
+    document.querySelectorAll(".edit-category-button").forEach(function (button) {
+      button.addEventListener("click", function () {
+        openEdit(this.dataset.id, this.dataset.name);
+      });
+    });
+
+    const detailEdit = document.getElementById("detailEdit");
+    if (detailEdit) {
+      detailEdit.addEventListener("click", function () {
+        openEdit(this.dataset.id, this.dataset.name);
+      });
+    }
+
+    const allRows = Array.from(document.querySelectorAll("#categoryRows tr"));
+    const search = document.getElementById("search");
+    const pageSize = document.getElementById("pageSize");
+    const countText = document.getElementById("countText");
+    const pageText = document.getElementById("pageText");
+    const previous = document.getElementById("previous");
+    const next = document.getElementById("next");
+
+    let currentPage = 1;
+
+    function renderRows() {
+      const query = search.value.toLowerCase();
+      const filtered = allRows.filter(function (row) {
+        return row.dataset.name.toLowerCase().includes(query);
+      });
+
+      const size = Number(pageSize.value);
+      const totalPages = Math.max(1, Math.ceil(filtered.length / size));
+      currentPage = Math.min(currentPage, totalPages);
+
+      allRows.forEach(function (row) {
+        row.style.display = "none";
+      });
+
+      filtered.forEach(function (row, index) {
+        const start = (currentPage - 1) * size;
+        row.style.display = index >= start && index < start + size ? "" : "none";
+      });
+
+      countText.textContent = "Showing " + filtered.length + " categories";
+      pageText.textContent = "Page " + currentPage + " of " + totalPages;
+      previous.disabled = currentPage <= 1;
+      next.disabled = currentPage >= totalPages;
+    }
+
+    search.addEventListener("input", function () {
+      currentPage = 1;
+      renderRows();
+    });
+
+    pageSize.addEventListener("change", function () {
+      currentPage = 1;
+      renderRows();
+    });
+
+    previous.addEventListener("click", function () {
+      if (currentPage > 1) {
+        currentPage--;
+        renderRows();
+      }
+    });
+
+    next.addEventListener("click", function () {
+      currentPage++;
+      renderRows();
+    });
+
+    renderRows();
+  });
+</script>
+
+</body>
+</html>

@@ -1,4 +1,3 @@
-
 package com.filmrental.controller;
 
 import org.springframework.stereotype.Controller;

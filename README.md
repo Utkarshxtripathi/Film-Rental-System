@@ -12,12 +12,15 @@ Spring Boot film workspace for the Sakila sample database. The home page stays s
 
 The app reads DB_URL, DB_USERNAME, and DB_PASSWORD from the environment. Defaults point to jdbc:mysql://localhost:3306/sakila and user root; no password is committed.
 
-In PowerShell, set the credentials for your own local MySQL account, then start the film-only branch build from the project root:
+In PowerShell on the backend device, set its MySQL credentials and the frontend device's exact origin, then start the film-only branch build from the project root:
 
     $env:DB_URL = "jdbc:mysql://localhost:3306/sakila"
     $env:DB_USERNAME = "root"
     $env:DB_PASSWORD = "your-local-password"
+    $env:FRONTEND_ORIGIN = "http://192.168.1.25:5500"
     mvn -Putkarsh-film-only clean spring-boot:run
+
+Replace 192.168.1.25:5500 with the frontend device's actual address and port. Find the backend device's LAN IPv4 address with ipconfig. On the frontend device, call the API at http://<backend-ip>:8080/api/films; localhost would point back to the frontend device. Allow inbound TCP port 8080 on the backend device's private network firewall if needed.
 
 The film-only profile excludes the unfinished CustomerController in this feature branch until its owner merges the customer service and shared response types. Remove the profile once the full team backend is integrated.
 
@@ -32,4 +35,4 @@ The provided database/schema/sakila.sql includes DROP SCHEMA IF EXISTS sakila an
 - GET /api/films/{filmId}/categories — linked categories
 - GET /api/films/{filmId}/inventory — copy counts and availability by city
 
-All routes are read-only. The web page shows descriptive values instead of database keys; API routes keep keys where needed to request one record.
+All routes are read-only. The web page shows descriptive values instead of database keys; API routes keep keys where needed to request one record. The API accepts browser requests only from the configured frontend origin.

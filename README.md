@@ -1,18 +1,12 @@
-# Film Rental System
+# Film Rental System backend
 
-Spring Boot film workspace for the Sakila sample database. The home page stays static; Utkarsh's card opens a searchable, paginated film table. Selecting a film shows its cast, categories, synopsis, and copy availability by store location.
+Spring Boot REST API for Utkarsh's film feature. The separate frontend calls this service; this backend branch does not serve the frontend pages.
 
-## Requirements
+## Run on the backend device
 
-- JDK 17 or newer
-- Maven
-- MySQL 8 with the Sakila schema loaded
+Requirements: JDK 17+, Maven, and MySQL 8 with the Sakila database available on this device.
 
-## Database connection
-
-The app reads DB_URL, DB_USERNAME, and DB_PASSWORD from the environment. Defaults point to jdbc:mysql://localhost:3306/sakila and user root; no password is committed.
-
-In PowerShell on the backend device, set its MySQL credentials and the frontend device's exact origin, then start the film-only branch build from the project root:
+In PowerShell from the project root, set your database login and the exact origin used by the frontend server:
 
     $env:DB_URL = "jdbc:mysql://localhost:3306/sakila"
     $env:DB_USERNAME = "root"
@@ -20,19 +14,16 @@ In PowerShell on the backend device, set its MySQL credentials and the frontend 
     $env:FRONTEND_ORIGIN = "http://192.168.1.25:5500"
     mvn -Putkarsh-film-only clean spring-boot:run
 
-Replace 192.168.1.25:5500 with the frontend device's actual address and port. Find the backend device's LAN IPv4 address with ipconfig. On the frontend device, call the API at http://<backend-ip>:8080/api/films; localhost would point back to the frontend device. Allow inbound TCP port 8080 on the backend device's private network firewall if needed.
+Replace the frontend address and port with its actual origin. The backend listens on port 8080 on the device's network interfaces. Find its LAN IPv4 address with ipconfig. Set the frontend's API base URL to http://<backend-ip>:8080; do not use localhost from the frontend device. Allow inbound TCP port 8080 on the backend device's private network firewall if required.
 
-The film-only profile excludes the unfinished CustomerController in this feature branch until its owner merges the customer service and shared response types. Remove the profile once the full team backend is integrated.
+## Utkarsh API
 
-The provided database/schema/sakila.sql includes DROP SCHEMA IF EXISTS sakila and recreates that schema. Run it only if replacing the local Sakila database is intended; back up any data first. Use a database account with SELECT permission for the read-only film backend.
-
-## Utkarsh film feature
-
-- GET /films?search=matrix&page=0&size=10 — HTML workspace
-- GET /api/films?search=matrix&page=0&size=10 — searchable, paginated JSON
+- GET /api/films?search=matrix&page=0&size=10 — search and paginate films
 - GET /api/films/{filmId} — film details
-- GET /api/films/{filmId}/actors — linked actor names
-- GET /api/films/{filmId}/categories — linked categories
+- GET /api/films/{filmId}/actors — cast names
+- GET /api/films/{filmId}/categories — category names
 - GET /api/films/{filmId}/inventory — copy counts and availability by city
 
-All routes are read-only. The web page shows descriptive values instead of database keys; API routes keep keys where needed to request one record. The API accepts browser requests only from the configured frontend origin.
+All routes are read-only. The API permits browser requests only from FRONTEND_ORIGIN. The film-only Maven profile excludes the unfinished CustomerController until its service and shared response types are integrated.
+
+The supplied database/schema/sakila.sql drops and recreates the sakila schema. Run it only if replacing that database is intended; back up existing data first. Use a database account with SELECT permission.

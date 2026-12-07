@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Film workspace</title>
+    <style>
+        *{box-sizing:border-box}body{margin:0;background:#f3f6fc;color:#17243a;font:15px Arial,sans-serif}
+        header{background:#17243a;color:white;padding:18px max(5%,calc((100% - 1200px)/2));display:flex;justify-content:space-between;align-items:center}
+        a{color:#2455a4}header a{color:white}.wrap{max-width:1200px;margin:28px auto;padding:0 18px}
+        .panel{background:white;border:1px solid #e1e8f0;border-radius:12px;padding:20px;margin:18px 0;box-shadow:0 4px 14px #1c355012}
+        h1,h2,h3{margin-top:0}h1{font-size:24px}.tools{display:flex;gap:10px;flex-wrap:wrap}
+        input,select,button{padding:10px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}
+        input{min-width:240px;flex:1}button,.button{background:#2455a4;color:white;border:0;border-radius:6px;padding:10px 14px;text-decoration:none;cursor:pointer}
+        table{width:100%;border-collapse:collapse;margin-top:14px}th,td{text-align:left;border-bottom:1px solid #e5eaf2;padding:11px 8px}
+        th{color:#53657c;font-size:13px}tbody tr:hover{background:#f7faff}.muted{color:#64748b}.pages{display:flex;align-items:center;gap:14px;margin-top:14px}
+        .details{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.details section{background:#f7f9fc;padding:14px;border-radius:8px}
+        ul{padding-left:20px;line-height:1.8}.summary{display:flex;gap:18px;flex-wrap:wrap}.summary span{background:#eef4ff;padding:8px 12px;border-radius:20px}
+        @media(max-width:650px){table{font-size:13px}th,td{padding:8px 5px}.hide-small{display:none}}
+    </style>
+</head>
+<body>
+<header>
+    <strong>FILM RENTAL SYSTEM · FILM WORKSPACE</strong>
+    <a th:href="@{/}">Back to home</a>
+</header>
+<main class="wrap">
+    <section class="panel">
+        <h1>Film master table</h1>
+        <p class="muted">Search the film database, move through pages, and choose a title to see its connected records.</p>
+        <form class="tools" method="get" th:action="@{/films}">
+            <input type="search" name="search" placeholder="Search title, synopsis, or category" th:value="${search}">
+            <input type="hidden" name="page" value="0">
+            <select name="size" aria-label="Rows per page">
+                <option value="10" th:selected="${size == 10}">10 per page</option>
+                <option value="25" th:selected="${size == 25}">25 per page</option>
+                <option value="50" th:selected="${size == 50}">50 per page</option>
+            </select>
+            <button type="submit">Search</button>
+        </form>
+        <p class="muted" th:text="|Showing ${firstResult}–${lastResult} of ${results.total} films|"></p>
+        <table>
+            <thead><tr><th>Film</th><th>Year</th><th>Category</th><th>Rating</th><th>Rental rate</th><th class="hide-small">Language</th><th>Details</th></tr></thead>
+            <tbody>
+                <tr th:each="film : ${results.content}">
+                    <td th:text="${film.title}"></td>
+                    <td th:text="${film.year != null ? film.year : '—'}"></td>
+                    <td th:text="${film.categories != null ? film.categories : 'Uncategorized'}"></td>
+                    <td th:text="${film.rating}"></td>
+                    <td><span>$</span><span th:text="${film.rentalRate}"></span></td>
+                    <td class="hide-small" th:text="${film.language}"></td>
+                    <td><a th:href="@{/films(search=${search},page=${results.page},size=${size},selectedId=${film.id})}">View details</a></td>
+                </tr>
+                <tr th:if="${results.total == 0}"><td colspan="7" class="muted">No films match this search.</td></tr>
+            </tbody>
+        </table>
+        <nav class="pages" th:if="${totalPages > 1}" aria-label="Film pages">
+            <a th:if="${results.page > 0}" th:href="@{/films(search=${search},page=${previousPage},size=${size})}">Previous</a>
+            <span th:text="|Page ${pageNumber} of ${totalPages}|"></span>
+            <a th:if="${results.page + 1 < totalPages}" th:href="@{/films(search=${search},page=${nextPage},size=${size})}">Next</a>
+        </nav>
+    </section>
+    <section class="panel" th:if="${selectedFilm != null}">
+        <h2 th:text="${selectedFilm.title}"></h2>
+        <div class="summary">
+            <span th:text="${selectedFilm.year != null ? selectedFilm.year : 'Release year not listed'}"></span>
+            <span th:text="${selectedFilm.categories != null ? selectedFilm.categories : 'Uncategorized'}"></span>
+            <span th:text="|Rating ${selectedFilm.rating}|"></span>
+            <span th:text="|${selectedFilm.language} · ${selectedFilm.length} minutes|"></span>
+            <span><span>Rental rate $</span><span th:text="${selectedFilm.rentalRate}"></span></span>
+        </div>
+        <p th:text="${selectedFilm.description ?: 'No synopsis is available.'}"></p>
+        <div class="details">
+            <section>
+                <h3>Cast</h3>
+                <ul><li th:each="actor : ${actors}" th:text="|${actor.firstName} ${actor.lastName}|"></li></ul>
+                <p class="muted" th:if="${#lists.isEmpty(actors)}">No cast records are linked to this film.</p>
+            </section>
+            <section>
+                <h3>Categories</h3>
+                <ul><li th:each="category : ${categories}" th:text="${category.name}"></li></ul>
+                <p class="muted" th:if="${#lists.isEmpty(categories)}">No category is linked to this film.</p>
+            </section>
+            <section>
+                <h3>Copies by store location</h3>
+                <table><thead><tr><th>Location</th><th>Copies</th><th>Availability</th></tr></thead>
+                    <tbody>
+                        <tr th:each="location : ${availability}">
+                            <td th:text="|${location.city}, ${location.country}|"></td>
+                            <td th:text="${location.totalCopies}"></td>
+                            <td th:text="|${location.availableCopies} available · ${location.checkedOutCopies} rented|"></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(availability)}"><td colspan="3" class="muted">No store copies are listed.</td></tr>
+                    </tbody>
+                </table>
+            </section>
+        </div>
+    </section>
+</main>
+</body>
+</html>

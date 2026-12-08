@@ -27,9 +27,9 @@ public final class Dtos {
     /** Owner: Janhavi — returns one film in an actor's filmography. */
     public record FilmCredit(Integer id, String title, Integer year, String category, String rating, BigDecimal rentalRate) {}
     /** Owner: Ganesh — returns a category and its film count. */
-    public record Category(Integer id, String name, long filmCount) {}
+    public record Category(String name, long filmCount) {}
     /** Owner: Ganesh — returns one film belonging to a category. */
-    public record CategoryFilm(Integer id, String title, Integer year, String rating, BigDecimal rentalRate) {}
+    public record CategoryFilm(String title, Integer year, String rating, BigDecimal rentalRate) {}
     /** Owner: Ranjan — returns a customer profile. */
     public record Customer(Integer id, String firstName, String lastName, String email, Integer storeId, Boolean active, String address, String city, String country) {}
     /** Owner: Ranjan — returns one rental and its linked film and payment. */

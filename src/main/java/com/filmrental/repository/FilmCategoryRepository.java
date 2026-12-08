@@ -1,4 +1,3 @@
-
 package com.filmrental.repository;
 
 import com.filmrental.entity.FilmCategory;
@@ -11,4 +10,6 @@ public interface FilmCategoryRepository
         extends JpaRepository<FilmCategory, FilmCategoryId> {
 
     List<FilmCategory> findByCategory_CategoryId(Short categoryId);
+
+    long countByCategory_CategoryId(Short categoryId);
 }

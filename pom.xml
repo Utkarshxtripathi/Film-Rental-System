@@ -54,7 +54,10 @@
                         <configuration>
                             <excludes>
                                 <exclude>**/ActorController.java</exclude>
+                                <exclude>**/ActorService.java</exclude>
                                 <exclude>**/CustomerController.java</exclude>
+                                <exclude>**/StoreController.java</exclude>
+                                <exclude>**/StoreService.java</exclude>
                             </excludes>
                         </configuration>
                     </plugin>

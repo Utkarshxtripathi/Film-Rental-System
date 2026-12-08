@@ -27,4 +27,10 @@ public abstract class ReadOnlyRepository {
         for (int i = 0; i < values.length; i++) query.setParameter(i + 1, values[i]);
         return ((Number) query.getSingleResult()).longValue();
     }
+
+    protected int execute(String sql, Object... values) {
+        Query query = entityManager.createNativeQuery(sql);
+        for (int i = 0; i < values.length; i++) query.setParameter(i + 1, values[i]);
+        return query.executeUpdate();
+    }
 }

@@ -25,7 +25,7 @@ public class ActorService {
 
     public List<Dtos.FilmCredit> films(Integer id) {
         find(id);
-        return fallback.read(() -> repository.films(id).stream().map(r -> new Dtos.FilmCredit(Rows.integer(r, 0), Rows.text(r, 1), Rows.integer(r, 2), Rows.text(r, 3), Rows.text(r, 4), Rows.decimal(r, 5))).toList(), () -> List.of(new Dtos.FilmCredit(1, "The Matrix", 1999, "Sci-Fi", "R", new java.math.BigDecimal("4.99")), new Dtos.FilmCredit(2, "Inception", 2010, "Sci-Fi", "PG-13", new java.math.BigDecimal("3.99"))));
+        return fallback.read(() -> repository.films(id).stream().map(r -> new Dtos.FilmCredit(Rows.integer(r, 0), Rows.text(r, 1), Rows.year(r, 2), Rows.text(r, 3), Rows.text(r, 4), Rows.decimal(r, 5))).toList(), () -> List.of(new Dtos.FilmCredit(1, "The Matrix", 1999, "Sci-Fi", "R", new java.math.BigDecimal("4.99")), new Dtos.FilmCredit(2, "Inception", 2010, "Sci-Fi", "PG-13", new java.math.BigDecimal("3.99"))));
     }
 
     private static Dtos.Actor actor(Object[] r) { return new Dtos.Actor(Rows.integer(r, 0), Rows.text(r, 1), Rows.text(r, 2), Rows.number(r, 3)); }

@@ -11,6 +11,7 @@ final class Rows {
 
     static String text(Object[] row, int index) { return row[index] == null ? null : row[index].toString(); }
     static Integer integer(Object[] row, int index) { return row[index] == null ? null : ((Number) row[index]).intValue(); }
+    static Integer year(Object[] row, int index) { Object value = row[index]; return value == null ? null : value instanceof java.sql.Date date ? date.toLocalDate().getYear() : ((Number) value).intValue(); }
     static long number(Object[] row, int index) { return row[index] == null ? 0 : ((Number) row[index]).longValue(); }
     static BigDecimal decimal(Object[] row, int index) { return row[index] == null ? BigDecimal.ZERO : new BigDecimal(row[index].toString()); }
     static boolean bool(Object value) { return value instanceof Boolean b ? b : value instanceof Number n && n.intValue() != 0; }

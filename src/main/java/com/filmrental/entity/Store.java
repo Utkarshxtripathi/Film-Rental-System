@@ -14,5 +14,9 @@ import jakarta.persistence.Table;
 public class Store {
     @Id @Column(name = "store_id") private Integer id;
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "address_id") private Address address;
+    @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "manager_staff_id") private Staff manager;
+
+    public Integer getId() { return id; }
     public Address getAddress() { return address; }
+    public Staff getManager() { return manager; }
 }

@@ -24,8 +24,9 @@ public class Customer {
     @Column(name = "email", length = 50)
     private String email;
 
-    @Column(name = "address_id", nullable = false)
-    private Integer addressId = 1;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "address_id")
+    private Address address;
 
     @Column(name = "active", nullable = false)
     private Boolean active = true;
@@ -46,9 +47,6 @@ public class Customer {
         }
         if (this.storeId == null) {
             this.storeId = 1;
-        }
-        if (this.addressId == null) {
-            this.addressId = 1;
         }
         if (this.active == null) {
             this.active = true;
@@ -79,8 +77,8 @@ public class Customer {
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
 
-    public Integer getAddressId() { return addressId; }
-    public void setAddressId(Integer addressId) { this.addressId = addressId; }
+    public Address getAddress() { return address; }
+    public void setAddress(Address address) { this.address = address; }
 
     public Boolean getActive() { return active; }
     public void setActive(Boolean active) { this.active = active; }

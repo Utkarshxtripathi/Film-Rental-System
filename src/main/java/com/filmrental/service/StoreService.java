@@ -1,65 +1,106 @@
-// Owner: Vishwanath — implements the STORE master-table feature.
 package com.filmrental.service;
 
-import java.util.List; // Owner: Vishwanath — filters and returns store-related records.
-import org.springframework.http.HttpStatus; // Owner: Vishwanath — identifies missing store records.
-import org.springframework.stereotype.Service; // Owner: Vishwanath — registers store business logic.
-import org.springframework.web.server.ResponseStatusException; // Owner: Vishwanath — returns clear store 404 responses.
-import com.filmrental.dto.Dtos; // Owner: Vishwanath — returns store feature response records.
-import com.filmrental.repository.StoreRepository; // Owner: Vishwanath — reads Sakila store relationships.
+import com.filmrental.dto.Dtos;
+import com.filmrental.entity.Customer;
+import com.filmrental.entity.Film;
+import com.filmrental.entity.Inventory;
+import com.filmrental.entity.Store;
+import com.filmrental.repository.CustomerRepository;
+import com.filmrental.repository.InventoryRepository;
+import com.filmrental.repository.RentalRepository;
+import com.filmrental.repository.StoreRepository;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Owner: Vishwanath
- * Coordinates STORE search, summary, inventory, customer, and rental reads.
- */
+/** Owner: Vishwanath — reads stores, stock, customers and recent rentals. */
 @Service
+@Transactional(readOnly = true)
 public class StoreService {
-    private final StoreRepository repository;
-    private final DemoFallback fallback;
+    private final StoreRepository stores;
+    private final InventoryRepository stock;
+    private final CustomerRepository customers;
+    private final RentalRepository rentals;
 
-    /** Owner: Vishwanath — connects store queries to sample fallback behavior. */
-    public StoreService(StoreRepository repository, DemoFallback fallback) { this.repository = repository; this.fallback = fallback; }
+    public StoreService(StoreRepository stores, InventoryRepository stock,
+                        CustomerRepository customers, RentalRepository rentals) {
+        this.stores = stores;
+        this.stock = stock;
+        this.customers = customers;
+        this.rentals = rentals;
+    }
 
-    /** Owner: Vishwanath — returns one searchable page of stores. */
     public Dtos.Page<Dtos.Store> list(String search, int page, int size) {
-        String like = "%" + (search == null ? "" : search.trim()) + "%";
-        return fallback.read(() -> new Dtos.Page<>(repository.search(like, size, page * size).stream().map(StoreService::store).toList(), page, size, repository.countSearch(like)), () -> Rows.page(samples().stream().filter(s -> Rows.matches(search, s.manager(), s.city())).toList(), page, size));
+        String term = Pages.searchTerm(search);
+        var matches = stores.findAll(Sort.by("id")).stream()
+                .filter(store -> Pages.matches(store.getManager().getName() + " " + store.getAddress().getCity().getCity(), term))
+                .toList();
+        return Pages.of(matches, page, size, this::summary);
     }
 
-    /** Owner: Vishwanath — returns one store with manager, address, and counts. */
     public Dtos.Store find(Integer id) {
-        return fallback.read(() -> storeOrMissing(repository.find(id), id), () -> samples().stream().filter(s -> s.id().equals(id)).findFirst().orElseThrow(() -> missing(id)));
+        return summary(requireStore(id));
     }
 
-    /** Owner: Vishwanath — returns the store summary card. */
-    public Dtos.Store summary(Integer id) { return find(id); }
+    public Dtos.Store summary(Integer id) {
+        return find(id);
+    }
 
-    /** Owner: Vishwanath — returns per-film inventory totals and available copies. */
     public List<Dtos.StoreInventory> inventory(Integer id) {
-        find(id);
-        return fallback.read(() -> repository.inventory(id).stream().map(r -> new Dtos.StoreInventory(Rows.text(r, 0), Rows.number(r, 1), Rows.number(r, 2))).toList(), () -> List.of(new Dtos.StoreInventory("The Matrix", 3, 2), new Dtos.StoreInventory("Inception", 2, 1)));
+        requireStore(id);
+        var checkedOut = rentals.findByInventory_Store_IdAndReturnDateIsNull(id).stream()
+                .map(rental -> rental.getInventory().getId()).collect(Collectors.toSet());
+        var copiesByFilm = stock.findByStore_Id(id).stream().collect(Collectors.groupingBy(Inventory::getFilm));
+        return copiesByFilm.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey(Comparator.comparing(Film::getTitle).thenComparing(Film::getId)))
+                .map(entry -> new Dtos.StoreInventory(entry.getKey().getTitle(), entry.getValue().size(),
+                        entry.getValue().stream().filter(copy -> !checkedOut.contains(copy.getId())).count()))
+                .toList();
     }
 
-    /** Owner: Vishwanath — returns customers assigned to a store. */
     public List<Dtos.StoreCustomer> customers(Integer id) {
-        find(id);
-        return fallback.read(() -> repository.customers(id).stream().map(r -> new Dtos.StoreCustomer(Rows.integer(r, 0), Rows.text(r, 1), Rows.text(r, 2), Rows.bool(r[3]))).toList(), () -> List.of(new Dtos.StoreCustomer(1, "Mary Smith", "mary@example.test", true), new Dtos.StoreCustomer(2, "Patricia Johnson", "patricia@example.test", true)));
+        requireStore(id);
+        return customers.findByStoreIdOrderByLastNameAscFirstNameAsc(id).stream()
+                .map(customer -> new Dtos.StoreCustomer(
+                        customer.getCustomerId(), name(customer), customer.getEmail(), customer.getActive()))
+                .toList();
     }
 
-    /** Owner: Vishwanath — returns recent rentals made at a store. */
     public List<Dtos.StoreRental> rentals(Integer id) {
-        find(id);
-        return fallback.read(() -> repository.rentals(id).stream().map(r -> new Dtos.StoreRental(Rows.integer(r, 0), Rows.text(r, 1), Rows.text(r, 2), Rows.text(r, 3), Rows.text(r, 4))).toList(), () -> List.of(new Dtos.StoreRental(801, "Mary Smith", "The Matrix", "2026-11-29 10:00:00", "2026-12-01 10:00:00")));
+        requireStore(id);
+        return rentals.findTop20ByInventory_Store_IdOrderByRentalDateDescIdDesc(id).stream()
+                .map(rental -> new Dtos.StoreRental(rental.getId(), name(rental.getCustomer()),
+                        rental.getInventory().getFilm().getTitle(), date(rental.getRentalDate()), date(rental.getReturnDate())))
+                .toList();
     }
 
-    /** Owner: Vishwanath — converts one database row into a store response. */
-    private static Dtos.Store store(Object[] r) { return new Dtos.Store(Rows.integer(r, 0), Rows.text(r, 1), Rows.text(r, 2), Rows.text(r, 3), Rows.text(r, 4), Rows.number(r, 5), Rows.number(r, 6), Rows.number(r, 7)); }
-    /** Owner: Vishwanath — returns a store row or raises 404. */
-    private Dtos.Store storeOrMissing(Object[] r, Integer id) { return r == null ? throwMissing(id) : store(r); }
-    /** Owner: Vishwanath — raises a not-found error for a missing store. */
-    private Dtos.Store throwMissing(Integer id) { throw missing(id); }
-    /** Owner: Vishwanath — creates a clear store not-found response. */
-    private ResponseStatusException missing(Integer id) { return new ResponseStatusException(HttpStatus.NOT_FOUND, "Store " + id + " not found"); }
-    /** Owner: Vishwanath — provides offline store examples for the demo. */
-    private List<Dtos.Store> samples() { return List.of(new Dtos.Store(1, "Mike Hillyer", "47 MySakila Drive", "Lethbridge", "Canada", 3, 2, 2), new Dtos.Store(2, "Jon Stephens", "28 MySQL Boulevard", "Woodridge", "Australia", 2, 1, 1)); }
+    private Store requireStore(Integer id) {
+        return stores.findById(id).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Store " + id + " not found"));
+    }
+
+    private Dtos.Store summary(Store store) {
+        var address = store.getAddress();
+        var city = address.getCity();
+        var id = store.getId();
+        return new Dtos.Store(id, store.getManager().getName(), address.getAddress(), city.getCity(),
+                city.getCountry().getName(), stock.countByStore_Id(id), customers.countByStoreId(id),
+                rentals.countByInventory_Store_Id(id));
+    }
+
+    private static String name(Customer customer) {
+        return customer.getFirstName() + " " + customer.getLastName();
+    }
+
+    private static String date(LocalDateTime value) {
+        return value == null ? null : Timestamp.valueOf(value).toString();
+    }
 }

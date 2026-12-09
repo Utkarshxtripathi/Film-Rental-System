@@ -1,40 +1,64 @@
 package com.filmrental.service;
 
+import com.filmrental.dto.Dtos;
+import com.filmrental.entity.Actor;
+import com.filmrental.entity.Category;
+import com.filmrental.entity.Film;
+import com.filmrental.repository.ActorRepository;
+import com.filmrental.repository.FilmRepository;
 import java.util.List;
+import java.util.stream.Stream;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import com.filmrental.dto.Dtos;
-import com.filmrental.repository.ActorRepository;
 
+/** Owner: Janhavi — searches actors and shows their film credits. */
 @Service
+@Transactional(readOnly = true)
 public class ActorService {
-    private final ActorRepository repository;
-    private final DemoFallback fallback;
+    private final ActorRepository actors;
+    private final FilmRepository films;
 
-    public ActorService(ActorRepository repository, DemoFallback fallback) { this.repository = repository; this.fallback = fallback; }
+    public ActorService(ActorRepository actors, FilmRepository films) {
+        this.actors = actors;
+        this.films = films;
+    }
 
     public Dtos.Page<Dtos.Actor> list(String search, int page, int size) {
-        String like = "%" + (search == null ? "" : search.trim()) + "%";
-        return fallback.read(() -> new Dtos.Page<>(repository.search(like, size, page * size).stream().map(ActorService::actor).toList(), page, size, repository.countSearch(like)), () -> Rows.page(samples().stream().filter(a -> Rows.matches(search, a.firstName(), a.lastName())).toList(), page, size));
+        String term = Pages.searchTerm(search);
+        var matches = actors.findAll(Sort.by("lastName", "firstName", "id")).stream()
+                .filter(actor -> Pages.matches(actor.getFirstName() + " " + actor.getLastName(), term))
+                .toList();
+        return Pages.of(matches, page, size, this::summary);
     }
 
     public Dtos.Actor find(Integer id) {
-        return fallback.read(() -> actorOrMissing(repository.find(id), id), () -> samples().stream().filter(a -> a.id().equals(id)).findFirst().orElseThrow(() -> missing(id)));
+        return summary(requireActor(id));
     }
 
     public List<Dtos.FilmCredit> films(Integer id) {
-        find(id);
-        return fallback.read(() -> repository.films(id).stream().map(r -> new Dtos.FilmCredit(Rows.integer(r, 0), Rows.text(r, 1), Rows.year(r, 2), Rows.text(r, 3), Rows.text(r, 4), Rows.decimal(r, 5))).toList(), () -> List.of(new Dtos.FilmCredit(1, "The Matrix", 1999, "Sci-Fi", "R", new java.math.BigDecimal("4.99")), new Dtos.FilmCredit(2, "Inception", 2010, "Sci-Fi", "PG-13", new java.math.BigDecimal("3.99"))));
+        requireActor(id);
+        return films.findDistinctByActors_IdOrderByTitleAsc(id).stream()
+                .flatMap(film -> film.getCategories().isEmpty() ? Stream.of(credit(film, null))
+                        : film.getCategories().stream().map(Category::getName).sorted()
+                                .map(category -> credit(film, category)))
+                .toList();
     }
 
-    private static Dtos.Actor actor(Object[] r) { return new Dtos.Actor(Rows.integer(r, 0), Rows.text(r, 1), Rows.text(r, 2), Rows.number(r, 3)); }
+    private Actor requireActor(Integer id) {
+        return actors.findById(id).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Actor " + id + " not found"));
+    }
 
-    private Dtos.Actor actorOrMissing(Object[] r, Integer id) { return r == null ? throwMissing(id) : actor(r); }
+    private Dtos.Actor summary(Actor actor) {
+        return new Dtos.Actor(actor.getId(), actor.getFirstName(), actor.getLastName(),
+                films.countByActors_Id(actor.getId()));
+    }
 
-    private Dtos.Actor throwMissing(Integer id) { throw missing(id); }
-
-    private ResponseStatusException missing(Integer id) { return new ResponseStatusException(HttpStatus.NOT_FOUND, "Actor " + id + " not found"); }
-
-    private List<Dtos.Actor> samples() { return List.of(new Dtos.Actor(1, "Keanu", "Reeves", 2), new Dtos.Actor(2, "Joseph", "Gordon-Levitt", 1), new Dtos.Actor(3, "Elliot", "Page", 1)); }
+    private static Dtos.FilmCredit credit(Film film, String category) {
+        return new Dtos.FilmCredit(film.getId(), film.getTitle(), film.getReleaseYear(),
+                category, film.getRating(), film.getRentalRate());
+    }
 }

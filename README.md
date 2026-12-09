@@ -1,29 +1,28 @@
 # Film Rental System backend
 
-Spring Boot REST API for Utkarsh's film feature. The separate frontend calls this service; this backend branch does not serve the frontend pages.
+Spring Boot REST API for the Film Rental System. All five modules use the Sakila MySQL database.
 
-## Run on the backend device
+The REST controllers, services, repositories, and entity mappings live in `src/main/java/com/filmrental`. The Sakila schema and sample data are in `database/schema/sakila.sql`.
 
-Requirements: JDK 17+, Maven, and MySQL 8 with the Sakila database available on this device.
+## Run in IntelliJ IDEA
 
-In PowerShell from the project root, set your database login and the exact origin used by the frontend server:
+1. Copy [`.env.example`](.env.example) to `.env` and fill in your MySQL JDBC URL, username, and password. For Aiven, use your service's host and port in the URL and keep `sslMode=REQUIRED`. Git ignores `.env`.
+2. Open this folder as a Maven project using `pom.xml` and select JDK 17 or newer.
+3. Set the working directory for `com.filmrental.FilmRentalApplication` to the folder containing `pom.xml` and `.env`.
+4. Run `FilmRentalApplication`. You can also run `mvn spring-boot:run` from that folder.
 
-    $env:DB_URL = "jdbc:mysql://localhost:3306/sakila"
-    $env:DB_USERNAME = "root"
-    $env:DB_PASSWORD = "your-local-password"
-    $env:FRONTEND_ORIGIN = "http://192.168.1.25:5500"
-    mvn -Putkarsh-film-only clean spring-boot:run
+## Postman requests
 
-Replace the frontend address and port with its actual origin. The backend listens on port 8080 on the device's network interfaces. Find its LAN IPv4 address with ipconfig. Set the frontend's API base URL to http://<backend-ip>:8080; do not use localhost from the frontend device. Allow inbound TCP port 8080 on the backend device's private network firewall if required.
+Use `http://localhost:5000` on the backend device. From another device, use the backend computer's LAN address and the same port.
 
-## Utkarsh API
+| Module | List request | Related data |
+| --- | --- | --- |
+| Utkarsh · Films | `GET /api/films?search=matrix&page=0&size=10` | `/{id}`, `/{id}/actors`, `/{id}/categories`, `/{id}/inventory` |
+| Janhavi · Actors | `GET /api/actors?page=0&size=10` | `/{id}`, `/{id}/films` |
+| Ganesh · Categories | `GET /api/categories?page=0&size=10` | `/{name}`, `/{name}/films` |
+| Ranjan · Customers | `GET /api/customers?page=0&size=10` | `/{id}`, `/{id}/details`, `/{id}/rentals`, `/{id}/payments` |
+| Vishwanath · Stores | `GET /api/stores?page=0&size=10` | `/{id}`, `/{id}/summary`, `/{id}/inventory`, `/{id}/customers`, `/{id}/rentals` |
 
-- GET /api/films?search=matrix&page=0&size=10 — search and paginate films
-- GET /api/films/{filmId} — film details
-- GET /api/films/{filmId}/actors — cast names
-- GET /api/films/{filmId}/categories — category names
-- GET /api/films/{filmId}/inventory — copy counts and availability by city
+Append each related path to its module's API path and use an ID or category name from the list response. Category and Customer write requests require the corresponding MySQL write permissions.
 
-All routes are read-only. The API permits browser requests only from FRONTEND_ORIGIN. The film-only Maven profile excludes the unfinished CustomerController until its service and shared response types are integrated.
-
-The supplied database/schema/sakila.sql drops and recreates the sakila schema. Run it only if replacing that database is intended; back up existing data first. Use a database account with SELECT permission.
+`database/schema/sakila.sql` drops and recreates the schema when executed. Use your existing database for API testing.

@@ -11,15 +11,16 @@ public class CustomerDtos {
             String lastName,
             String email,
             Boolean active,
-            Integer storeId,
+            String storeKey,
             String address,
             String city,
             String country
     ) {}
 
     public record CustomerSummary(
-            Integer customerId,
-            Integer storeId,
+            String recordKey,
+            String storeKey,
+            String storeName,
             String firstName,
             String lastName,
             String email,
@@ -31,16 +32,13 @@ public class CustomerDtos {
     ) {}
 
     public record RentalHistoryItem(
-            Integer rentalId,
-            Integer inventoryId,
             String filmTitle,
             LocalDateTime rentalDate,
             LocalDateTime returnDate
     ) {}
 
     public record PaymentHistoryItem(
-            Integer paymentId,
-            Integer rentalId,
+            String filmTitle,
             BigDecimal amount,
             LocalDateTime paymentDate
     ) {}

@@ -3,7 +3,6 @@ package com.filmrental.controller;
 import java.util.List;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.Positive;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,7 +21,7 @@ public class ActorController {
 
     @GetMapping public Dtos.Page<Dtos.Actor> list(@RequestParam(defaultValue = "") String search, @RequestParam(defaultValue = "0") @Min(0) @Max(1000000) int page, @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) { return service.list(search, page, size); }
 
-    @GetMapping("/{id}") public Dtos.Actor get(@PathVariable("id") @Positive Integer id) { return service.find(id); }
+    @GetMapping("/{recordKey}") public Dtos.Actor get(@PathVariable String recordKey) { return service.find(recordKey); }
 
-    @GetMapping("/{id}/films") public List<Dtos.FilmCredit> films(@PathVariable("id") @Positive Integer id) { return service.films(id); }
+    @GetMapping("/{recordKey}/films") public List<Dtos.FilmCredit> films(@PathVariable String recordKey) { return service.films(recordKey); }
 }

@@ -28,28 +28,28 @@ public class CustomerApiController {
         return ResponseEntity.ok(customerService.getAllCustomers(search, page, size));
     }
 
-    // 2. Get single customer profile by ID
-    @GetMapping("/{id}")
-    public ResponseEntity<CustomerSummary> getCustomerById(@PathVariable Integer id) {
-        return ResponseEntity.ok(customerService.getCustomerById(id));
+    // 2. Get single customer profile by record key
+    @GetMapping("/{recordKey}")
+    public ResponseEntity<CustomerSummary> getCustomer(@PathVariable String recordKey) {
+        return ResponseEntity.ok(customerService.getCustomer(recordKey));
     }
 
     // 3. Get full customer workspace details (profile + rentals + payments)
-    @GetMapping("/{id}/details")
-    public ResponseEntity<CustomerDetailResponse> getCustomerDetails(@PathVariable Integer id) {
-        return ResponseEntity.ok(customerService.getCustomerDetails(id));
+    @GetMapping("/{recordKey}/details")
+    public ResponseEntity<CustomerDetailResponse> getCustomerDetails(@PathVariable String recordKey) {
+        return ResponseEntity.ok(customerService.getCustomerDetails(recordKey));
     }
 
     // 4. Get customer rental history
-    @GetMapping("/{id}/rentals")
-    public ResponseEntity<List<RentalHistoryItem>> getCustomerRentals(@PathVariable Integer id) {
-        return ResponseEntity.ok(customerService.getCustomerRentals(id));
+    @GetMapping("/{recordKey}/rentals")
+    public ResponseEntity<List<RentalHistoryItem>> getCustomerRentals(@PathVariable String recordKey) {
+        return ResponseEntity.ok(customerService.getCustomerRentals(recordKey));
     }
 
     // 5. Get customer payment history
-    @GetMapping("/{id}/payments")
-    public ResponseEntity<List<PaymentHistoryItem>> getCustomerPayments(@PathVariable Integer id) {
-        return ResponseEntity.ok(customerService.getCustomerPayments(id));
+    @GetMapping("/{recordKey}/payments")
+    public ResponseEntity<List<PaymentHistoryItem>> getCustomerPayments(@PathVariable String recordKey) {
+        return ResponseEntity.ok(customerService.getCustomerPayments(recordKey));
     }
 
     // 6. Create a new customer
@@ -60,23 +60,23 @@ public class CustomerApiController {
     }
 
     // 7. Update an existing customer
-    @PutMapping("/{id}")
+    @PutMapping("/{recordKey}")
     public ResponseEntity<CustomerSummary> updateCustomer(
-            @PathVariable Integer id,
+            @PathVariable String recordKey,
             @RequestBody CustomerRequest request) {
-        return ResponseEntity.ok(customerService.updateCustomer(id, request));
+        return ResponseEntity.ok(customerService.updateCustomer(recordKey, request));
     }
 
     // 8. Archive / deactivate customer (sets active = false)
-    @PatchMapping("/{id}/archive")
-    public ResponseEntity<CustomerSummary> archiveCustomer(@PathVariable Integer id) {
-        return ResponseEntity.ok(customerService.deactivateCustomer(id));
+    @PatchMapping("/{recordKey}/archive")
+    public ResponseEntity<CustomerSummary> archiveCustomer(@PathVariable String recordKey) {
+        return ResponseEntity.ok(customerService.deactivateCustomer(recordKey));
     }
 
     // 9. Delete customer (or safely archive if linked to rentals/payments)
-    @DeleteMapping("/{id}")
-    public ResponseEntity<MessageResponse> deleteCustomer(@PathVariable Integer id) {
-        String message = customerService.deleteOrArchiveCustomer(id);
+    @DeleteMapping("/{recordKey}")
+    public ResponseEntity<MessageResponse> deleteCustomer(@PathVariable String recordKey) {
+        String message = customerService.deleteOrArchiveCustomer(recordKey);
         return ResponseEntity.ok(new MessageResponse(message));
     }
 }

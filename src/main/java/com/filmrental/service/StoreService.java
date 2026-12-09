@@ -1,5 +1,7 @@
 package com.filmrental.service;
 
+import com.filmrental.config.RecordKeys;
+import static com.filmrental.config.RecordKeys.Kind.STORE;
 import com.filmrental.dto.Dtos;
 import com.filmrental.entity.Customer;
 import com.filmrental.entity.Film;
@@ -29,13 +31,15 @@ public class StoreService {
     private final InventoryRepository stock;
     private final CustomerRepository customers;
     private final RentalRepository rentals;
+    private final RecordKeys keys;
 
     public StoreService(StoreRepository stores, InventoryRepository stock,
-                        CustomerRepository customers, RentalRepository rentals) {
+                        CustomerRepository customers, RentalRepository rentals, RecordKeys keys) {
         this.stores = stores;
         this.stock = stock;
         this.customers = customers;
         this.rentals = rentals;
+        this.keys = keys;
     }
 
     public Dtos.Page<Dtos.Store> list(String search, int page, int size) {
@@ -46,16 +50,16 @@ public class StoreService {
         return Pages.of(matches, page, size, this::summary);
     }
 
-    public Dtos.Store find(Integer id) {
-        return summary(requireStore(id));
+    public Dtos.Store find(String key) {
+        return summary(requireStore(key));
     }
 
-    public Dtos.Store summary(Integer id) {
-        return find(id);
+    public Dtos.Store summary(String key) {
+        return find(key);
     }
 
-    public List<Dtos.StoreInventory> inventory(Integer id) {
-        requireStore(id);
+    public List<Dtos.StoreInventory> inventory(String key) {
+        Integer id = requireStore(key).getId();
         var checkedOut = rentals.findByInventory_Store_IdAndReturnDateIsNull(id).stream()
                 .map(rental -> rental.getInventory().getId()).collect(Collectors.toSet());
         var copiesByFilm = stock.findByStore_Id(id).stream().collect(Collectors.groupingBy(Inventory::getFilm));
@@ -66,32 +70,32 @@ public class StoreService {
                 .toList();
     }
 
-    public List<Dtos.StoreCustomer> customers(Integer id) {
-        requireStore(id);
+    public List<Dtos.StoreCustomer> customers(String key) {
+        Integer id = requireStore(key).getId();
         return customers.findByStoreIdOrderByLastNameAscFirstNameAsc(id).stream()
                 .map(customer -> new Dtos.StoreCustomer(
-                        customer.getCustomerId(), name(customer), customer.getEmail(), customer.getActive()))
+                        name(customer), customer.getEmail(), customer.getActive()))
                 .toList();
     }
 
-    public List<Dtos.StoreRental> rentals(Integer id) {
-        requireStore(id);
+    public List<Dtos.StoreRental> rentals(String key) {
+        Integer id = requireStore(key).getId();
         return rentals.findTop20ByInventory_Store_IdOrderByRentalDateDescIdDesc(id).stream()
-                .map(rental -> new Dtos.StoreRental(rental.getId(), name(rental.getCustomer()),
+                .map(rental -> new Dtos.StoreRental(name(rental.getCustomer()),
                         rental.getInventory().getFilm().getTitle(), date(rental.getRentalDate()), date(rental.getReturnDate())))
                 .toList();
     }
 
-    private Store requireStore(Integer id) {
-        return stores.findById(id).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND, "Store " + id + " not found"));
+    private Store requireStore(String key) {
+        return stores.findById(keys.decode(STORE, key)).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Store not found."));
     }
 
     private Dtos.Store summary(Store store) {
         var address = store.getAddress();
         var city = address.getCity();
         var id = store.getId();
-        return new Dtos.Store(id, store.getManager().getName(), address.getAddress(), city.getCity(),
+        return new Dtos.Store(keys.encode(STORE, id), store.getManager().getName(), address.getAddress(), city.getCity(),
                 city.getCountry().getName(), stock.countByStore_Id(id), customers.countByStoreId(id),
                 rentals.countByInventory_Store_Id(id));
     }

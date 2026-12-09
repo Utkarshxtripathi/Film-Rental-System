@@ -3,7 +3,6 @@ package com.filmrental.controller;
 import java.util.List;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.Positive;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,26 +31,26 @@ public class FilmController {
     }
 
     /** Owner: Utkarsh — returns the selected film. */
-    @GetMapping("/{id}")
-    public FilmDtos.Film get(@PathVariable("id") @Positive Integer id) {
-        return service.find(id);
+    @GetMapping("/{recordKey}")
+    public FilmDtos.Film get(@PathVariable String recordKey) {
+        return service.find(recordKey);
     }
 
     /** Owner: Utkarsh — returns the selected film cast. */
-    @GetMapping("/{id}/actors")
-    public List<FilmDtos.FilmActor> actors(@PathVariable("id") @Positive Integer id) {
-        return service.actors(id);
+    @GetMapping("/{recordKey}/actors")
+    public List<FilmDtos.FilmActor> actors(@PathVariable String recordKey) {
+        return service.actors(recordKey);
     }
 
     /** Owner: Utkarsh — returns the selected film categories. */
-    @GetMapping("/{id}/categories")
-    public List<FilmDtos.FilmCategory> categories(@PathVariable("id") @Positive Integer id) {
-        return service.categories(id);
+    @GetMapping("/{recordKey}/categories")
+    public List<FilmDtos.FilmCategory> categories(@PathVariable String recordKey) {
+        return service.categories(recordKey);
     }
 
     /** Owner: Utkarsh — returns copy availability by location. */
-    @GetMapping("/{id}/inventory")
-    public List<FilmDtos.StoreAvailability> availability(@PathVariable("id") @Positive Integer id) {
-        return service.availability(id);
+    @GetMapping("/{recordKey}/inventory")
+    public List<FilmDtos.StoreAvailability> availability(@PathVariable String recordKey) {
+        return service.availability(recordKey);
     }
 }

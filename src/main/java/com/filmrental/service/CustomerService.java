@@ -1,5 +1,8 @@
 package com.filmrental.service;
 
+import com.filmrental.config.RecordKeys;
+import static com.filmrental.config.RecordKeys.Kind.CUSTOMER;
+import static com.filmrental.config.RecordKeys.Kind.STORE;
 import com.filmrental.dto.CustomerDtos.CustomerDetailResponse;
 import com.filmrental.dto.CustomerDtos.CustomerPageResponse;
 import com.filmrental.dto.CustomerDtos.CustomerRequest;
@@ -16,6 +19,7 @@ import com.filmrental.repository.CountryRepository;
 import com.filmrental.repository.CustomerRepository;
 import com.filmrental.repository.PaymentRepository;
 import com.filmrental.repository.RentalRepository;
+import com.filmrental.repository.StoreRepository;
 import java.util.List;
 import java.util.NoSuchElementException;
 import org.springframework.data.domain.PageRequest;
@@ -33,15 +37,20 @@ public class CustomerService {
     private final AddressRepository addresses;
     private final CityRepository cities;
     private final CountryRepository countries;
+    private final StoreRepository stores;
+    private final RecordKeys keys;
 
     public CustomerService(CustomerRepository customers, RentalRepository rentals, PaymentRepository payments,
-                           AddressRepository addresses, CityRepository cities, CountryRepository countries) {
+                           AddressRepository addresses, CityRepository cities, CountryRepository countries,
+                           StoreRepository stores, RecordKeys keys) {
         this.customers = customers;
         this.rentals = rentals;
         this.payments = payments;
         this.addresses = addresses;
         this.cities = cities;
         this.countries = countries;
+        this.stores = stores;
+        this.keys = keys;
     }
 
     public CustomerPageResponse getAllCustomers(String search, int page, int size) {
@@ -53,26 +62,26 @@ public class CustomerService {
         var result = customers
                 .findByFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCaseOrEmailContainingIgnoreCaseOrAddress_City_CityContainingIgnoreCase(
                         term, term, term, term, request);
-        return new CustomerPageResponse(result.map(CustomerService::summary).getContent(), safePage, safeSize,
+        return new CustomerPageResponse(result.map(this::summary).getContent(), safePage, safeSize,
                 result.getTotalElements(), result.getTotalPages());
     }
 
-    public CustomerSummary getCustomerById(Integer id) {
-        return summary(requireCustomer(id));
+    public CustomerSummary getCustomer(String key) {
+        return summary(requireCustomer(key));
     }
 
-    public List<RentalHistoryItem> getCustomerRentals(Integer id) {
-        requireCustomer(id);
-        return rentalHistory(id);
+    public List<RentalHistoryItem> getCustomerRentals(String key) {
+        return rentalHistory(requireCustomer(key).getCustomerId());
     }
 
-    public List<PaymentHistoryItem> getCustomerPayments(Integer id) {
-        requireCustomer(id);
-        return paymentHistory(id);
+    public List<PaymentHistoryItem> getCustomerPayments(String key) {
+        return paymentHistory(requireCustomer(key).getCustomerId());
     }
 
-    public CustomerDetailResponse getCustomerDetails(Integer id) {
-        return new CustomerDetailResponse(getCustomerById(id), rentalHistory(id), paymentHistory(id));
+    public CustomerDetailResponse getCustomerDetails(String key) {
+        Customer customer = requireCustomer(key);
+        Integer id = customer.getCustomerId();
+        return new CustomerDetailResponse(summary(customer), rentalHistory(id), paymentHistory(id));
     }
 
     @Transactional
@@ -88,28 +97,29 @@ public class CustomerService {
     }
 
     @Transactional
-    public CustomerSummary updateCustomer(Integer id, CustomerRequest req) {
-        Customer customer = requireCustomer(id);
+    public CustomerSummary updateCustomer(String key, CustomerRequest req) {
+        Customer customer = requireCustomer(key);
         applyChanges(customer, req);
         return summary(customer);
     }
 
     @Transactional
-    public CustomerSummary deactivateCustomer(Integer id) {
-        Customer customer = requireCustomer(id);
+    public CustomerSummary deactivateCustomer(String key) {
+        Customer customer = requireCustomer(key);
         customer.setActive(false);
         return summary(customer);
     }
 
     @Transactional
-    public String deleteOrArchiveCustomer(Integer id) {
-        Customer customer = customers.findByCustomerId(id).orElseThrow(() -> missing(id));
+    public String deleteOrArchiveCustomer(String key) {
+        int id = keys.decode(CUSTOMER, key);
+        Customer customer = customers.findByCustomerId(id).orElseThrow(CustomerService::missing);
         if (rentals.existsByCustomer_CustomerId(id) || payments.existsByCustomerId(id)) {
             customer.setActive(false);
-            return "Customer " + id + " has rental/payment history, so account was archived (active=false).";
+            return "Customer archived. Rental and payment history was kept.";
         }
         customers.delete(customer);
-        return "Customer " + id + " permanently deleted.";
+        return "Customer permanently deleted.";
     }
 
     private void applyChanges(Customer customer, CustomerRequest req) {
@@ -117,7 +127,11 @@ public class CustomerService {
         if (!isBlank(req.lastName())) customer.setLastName(req.lastName().trim());
         if (req.email() != null) customer.setEmail(req.email().isBlank() ? null : req.email().trim());
         if (req.active() != null) customer.setActive(req.active());
-        if (req.storeId() != null) customer.setStoreId(req.storeId());
+        if (!isBlank(req.storeKey())) {
+            int storeId = keys.decode(STORE, req.storeKey());
+            if (!stores.existsById(storeId)) throw new IllegalArgumentException("Select an existing store.");
+            customer.setStoreId(storeId);
+        }
         if (!isBlank(req.address()) || !isBlank(req.city()) || !isBlank(req.country())) {
             customer.setAddress(saveAddress(req));
         }
@@ -136,30 +150,35 @@ public class CustomerService {
 
     private List<RentalHistoryItem> rentalHistory(Integer id) {
         return rentals.findByCustomer_CustomerIdOrderByRentalDateDescIdDesc(id).stream()
-                .map(rental -> new RentalHistoryItem(rental.getId(), rental.getInventory().getId(),
-                        rental.getInventory().getFilm().getTitle(), rental.getRentalDate(), rental.getReturnDate()))
+                .map(rental -> new RentalHistoryItem(rental.getInventory().getFilm().getTitle(),
+                        rental.getRentalDate(), rental.getReturnDate()))
                 .toList();
     }
 
     private List<PaymentHistoryItem> paymentHistory(Integer id) {
         return payments.findByCustomerIdOrderByPaymentDateDescIdDesc(id).stream()
-                .map(payment -> new PaymentHistoryItem(payment.getId(), payment.getRentalId(),
-                        payment.getAmount(), payment.getPaymentDate()))
+                .map(payment -> {
+                    var rental = payment.getRental();
+                    String title = rental == null ? null : rental.getInventory().getFilm().getTitle();
+                    return new PaymentHistoryItem(title, payment.getAmount(), payment.getPaymentDate());
+                })
                 .toList();
     }
 
-    private Customer requireCustomer(Integer id) {
-        return customers.findById(id).orElseThrow(() -> missing(id));
+    private Customer requireCustomer(String key) {
+        return customers.findById(keys.decode(CUSTOMER, key)).orElseThrow(CustomerService::missing);
     }
 
-    private static NoSuchElementException missing(Integer id) {
-        return new NoSuchElementException("Customer not found with id: " + id);
+    private static NoSuchElementException missing() {
+        return new NoSuchElementException("Customer not found.");
     }
 
-    private static CustomerSummary summary(Customer customer) {
+    private CustomerSummary summary(Customer customer) {
         var address = customer.getAddress();
         var city = address.getCity();
-        return new CustomerSummary(customer.getCustomerId(), customer.getStoreId(),
+        var storeCity = stores.getReferenceById(customer.getStoreId()).getAddress().getCity();
+        return new CustomerSummary(keys.encode(CUSTOMER, customer.getCustomerId()),
+                keys.encode(STORE, customer.getStoreId()), storeCity.getCity() + ", " + storeCity.getCountry().getName(),
                 customer.getFirstName(), customer.getLastName(), customer.getEmail(), address.getAddress(),
                 city.getCity(), city.getCountry().getName(), customer.getActive(), customer.getCreateDate());
     }
